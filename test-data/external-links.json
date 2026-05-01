@@ -1,0 +1,4 @@
+{
+  "trialCtaHrefPattern": "vulnproscan\\.com\\/trial",
+  "productHrefPattern": "vulnproscan\\.com\\/?$"
+}

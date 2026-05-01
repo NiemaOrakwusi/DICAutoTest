@@ -1,0 +1,116 @@
+/*
+ * On-demand verification (local or CI shards):
+ *   ./gradlew realTests
+ *   ./gradlew negativeTests
+ *   ./gradlew fullRegression
+ *
+ * Nightly / scheduled quality gate (heavy matrix examples — pick what matches your SLA):
+ *   ./gradlew fullRegression playwrightMobile
+ *   ./gradlew playwrightTest
+ *
+ * Release pipeline gate (tests → build/package → production deploy wiring):
+ *   ./gradlew ciDeployProduction
+ *   Executes: ciTestStage (realTests + negativeTests), then ciBuildStage, then production deploy helper.
+ */
+
+plugins {
+    id 'base'
+}
+
+def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+def npmCommand = isWindows ? 'npm.cmd' : 'npm'
+
+tasks.register('npmInstall', Exec) {
+    group = 'build setup'
+    description = 'Ensures npm dependencies exist; safe to rerun in CI.'
+    workingDir = rootDir
+    commandLine npmCommand, 'install'
+}
+
+tasks.register('realTests', Exec) {
+    group = 'verification'
+    description = 'Happy-path UI tests via npm script test:real (smoke + regression, excluding @negative).'
+    dependsOn npmInstall
+    workingDir = rootDir
+    commandLine npmCommand, 'run', 'test:real'
+}
+
+tasks.register('negativeTests', Exec) {
+    group = 'verification'
+    description = 'Negative and validation-focused tests via npm script test:negative (@negative tag).'
+    dependsOn npmInstall
+    workingDir = rootDir
+    commandLine npmCommand, 'run', 'test:negative'
+}
+
+tasks.named('negativeTests').configure {
+    mustRunAfter(tasks.named('realTests'))
+}
+
+tasks.register('fullRegression', Exec) {
+    group = 'verification'
+    description = 'Full Playwright regression package (tests/regression) across configured desktop browsers.'
+    dependsOn npmInstall
+    workingDir = rootDir
+    commandLine npmCommand, 'run', 'test:full-regression'
+}
+
+tasks.register('ciTestStage') {
+    group = 'ci'
+    description = 'Fails the pipeline if realTests or negativeTests fail — no packaging until green.'
+    dependsOn realTests, negativeTests
+}
+
+tasks.register('ciBuildStage', Exec) {
+    group = 'ci'
+    description = 'Build or package artifacts after tests pass — wire npm ci:build to your bundle/publish tooling.'
+    dependsOn tasks.named('ciTestStage')
+    workingDir = rootDir
+    commandLine npmCommand, 'run', 'ci:build'
+}
+
+tasks.register('ciDeployProduction', Exec) {
+    group = 'ci'
+    description = 'Production promotion hook — runs only after ciTestStage and ciBuildStage both succeed.'
+    dependsOn tasks.named('ciTestStage'), tasks.named('ciBuildStage')
+    workingDir = rootDir
+    commandLine npmCommand, 'run', 'ci:deploy:production'
+}
+
+tasks.register('playwrightTest', Exec) {
+    group = 'verification'
+    description = 'Runs the full npm test suite (all Playwright projects).'
+    dependsOn npmInstall
+    workingDir = rootDir
+    commandLine npmCommand, 'run', 'test'
+}
+
+tasks.register('playwrightSmoke', Exec) {
+    group = 'verification'
+    description = 'Runs Playwright smoke tests only.'
+    dependsOn npmInstall
+    workingDir = rootDir
+    commandLine npmCommand, 'run', 'test:smoke'
+}
+
+tasks.register('playwrightRegression', Exec) {
+    group = 'verification'
+    description = 'Runs Playwright regression tests (alias of test:regression).'
+    dependsOn npmInstall
+    workingDir = rootDir
+    commandLine npmCommand, 'run', 'test:regression'
+}
+
+tasks.register('playwrightMobile', Exec) {
+    group = 'verification'
+    description = 'Runs Playwright mobile-only scenarios.'
+    dependsOn npmInstall
+    workingDir = rootDir
+    commandLine npmCommand, 'run', 'test:mobile'
+}
+
+tasks.register('test') {
+    group = 'verification'
+    description = 'Standard lifecycle alias pointing at the exhaustive Playwright run.'
+    dependsOn playwrightTest
+}

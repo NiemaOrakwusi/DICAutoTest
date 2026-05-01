@@ -1,0 +1,32 @@
+{
+  "name": "dynamgenix-playwright-framework",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Production-ready UI automation suite for Dynamgenix using Playwright and the Page Object Model.",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "PW_HEADED=true playwright test",
+    "test:smoke": "playwright test tests/smoke",
+    "test:regression": "playwright test tests/regression",
+    "test:mobile": "playwright test tests/mobile",
+    "test:real": "playwright test tests/smoke tests/regression --grep-invert /@negative/",
+    "test:negative": "playwright test tests/regression --grep /@negative/",
+    "test:full-regression": "playwright test tests/regression",
+    "ci:build": "node -e \"console.log('[ci:build] Package or assemble deployable artifacts.');\"",
+    "ci:deploy:production": "node -e \"console.log('[ci:deploy:production] Promotion hook — replace with your deploy tooling.');\"",
+    "test:report": "playwright show-report reports/html",
+    "install:browsers": "playwright install --with-deps",
+    "allure:generate": "allure generate ./allure-results --clean -o ./reports/allure-html",
+    "allure:open": "allure open ./reports/allure-html",
+    "allure:serve": "allure serve ./allure-results"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.53.0",
+    "allure-commandline": "^2.38.1",
+    "allure-playwright": "^3.7.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

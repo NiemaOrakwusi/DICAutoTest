@@ -1,0 +1,12 @@
+{
+  "inquiryOptions": ["General Information", "Sales", "Cyber Risk Assessment", "Penetration Testing", "Vuln Pro Scan", "Other"],
+  "validLead": {
+    "fullName": "Jordan QA",
+    "company": "Dynamgenix Automation",
+    "email": "qa.automation.nonexistent+dummy@example.com",
+    "phone": "",
+    "routeValue": "info@dynamgenix.com",
+    "inquiryTypeLabel": "General Information",
+    "message": "Automated regression validation run; please disregard."
+  }
+}
